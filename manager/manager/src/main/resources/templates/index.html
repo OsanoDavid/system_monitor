@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>SME Security Dashboard | Phase 5</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #f0f2f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        #map { height: 420px; border-radius: 12px; z-index: 1; border: 2px solid #212529; }
+        .card { border: none; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .pulse-marker {
+            background: rgba(255, 0, 0, 0.6);
+            border-radius: 50%;
+            box-shadow: 0 0 0 rgba(255, 0, 0, 0.4);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(255, 0, 0, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0); }
+        }
+        .gauge-text { font-size: 2.5rem; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid px-4 py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h2 mb-0 text-dark fw-bold">SME AI Security Manager</h1>
+            <p class="text-muted small mb-0">Phase 5: Real-time Threat Intelligence & Automated Defense</p>
+        </div>
+        <div class="text-end">
+            <div class="badge bg-dark fs-6" id="liveTime">00:00:00</div>
+            <div class="text-muted small mt-1">Database: <span class="text-success">MariaDB Connected</span></div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card h-100 p-3 text-center border-start border-danger border-5">
+                <h6 class="text-muted text-uppercase small fw-bold">Current Risk Level</h6>
+                <div class="gauge-text text-danger mt-2" th:text="${status == 'GREEN' ? '0%' : '82%'}">82%</div>
+                <div class="progress mt-2" style="height: 8px;">
+                    <div class="progress-bar bg-danger" role="progressbar" th:style="'width:' + (${status == 'GREEN' ? '0%' : '82%'})"></div>
+                </div>
+                <p class="text-muted small mt-2 mb-0">System status: <span th:text="${status}">RED</span></p>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card h-100 p-3 text-center border-start border-primary border-5">
+                <h6 class="text-muted text-uppercase small fw-bold">Active Threats</h6>
+                <div class="gauge-text text-primary mt-2" th:text="${alerts.size()}">0</div>
+                <p class="text-muted small mt-auto">Monitoring Global Regions</p>
+            </div>
+        </div>
+
+        <div class="col-xl-6 col-md-12 mb-4">
+            <div class="card h-100 p-3">
+                <h6 class="text-muted text-uppercase small fw-bold mb-3">Threat Trends (Last 7 Days)</h6>
+                <canvas id="threatChart" height="90"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-lg-8 mb-4">
+            <div class="card h-100 overflow-hidden">
+                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-3">
+                    <h5 class="mb-0">Live Attack Origin Map</h5>
+                    <span class="badge bg-danger pulse-marker px-3">LIVE TRACKING</span>
+                </div>
+                <div class="card-body p-0">
+                    <div id="map"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 mb-4">
+            <div class="card h-100 bg-dark text-white p-4">
+                <h5 class="border-bottom border-secondary pb-3 mb-4">AI Auto-Defense Panel</h5>
+                <div class="form-check form-switch mb-4">
+                    <input class="form-check-input" type="checkbox" id="autoBlockSwitch" checked>
+                    <label class="form-check-label fs-5" for="autoBlockSwitch">IP Auto-Blocking</label>
+                </div>
+                <div class="p-3 bg-secondary bg-opacity-25 rounded mb-4 small text-muted">
+                    AI automatically blacklists IPs with Anomaly Scores > 0.90. This secures local networks in <strong>Kisumu</strong> and prevents brute-force attempts.
+                </div>
+                <h6>Defensive Status: <span class="text-success">ACTIVE</span></h6>
+                <button class="btn btn-primary w-100 mt-auto" onclick="location.reload()">Refresh Intelligence</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card overflow-hidden">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 text-dark">Security Threat Terminal (Active)</h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 text-center">
+                        <thead class="table-light text-muted small text-uppercase">
+                            <tr>
+                                <th>Severity</th>
+                                <th>Source IP</th>
+                                <th>Location</th>
+                                <th>AI Explanation</th>
+                                <th>Logged Time</th>
+                                <th>Defense Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="alert : ${alerts}">
+                                <td><span class="badge rounded-pill" th:classappend="${alert.status == 'CRITICAL' ? 'bg-danger' : 'bg-warning'}" th:text="${alert.status}"></span></td>
+                                <td class="font-monospace fw-bold" th:text="${alert.sourceIp}"></td>
+                                <td class="text-primary fw-bold" th:text="${alert.location}"></td>
+                                <td class="small text-muted" th:text="${alert.aiDescription}"></td>
+                                <td th:text="${#temporals.format(alert.timestamp, 'HH:mm:ss')}"></td>
+                                <td>
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <form th:action="@{'/resolve/' + ${alert.id}}" method="post"><button type="submit" class="btn btn-sm btn-outline-success">Resolve</button></form>
+                                        <form th:action="@{'/block/' + ${alert.id}}" method="post"><button type="submit" class="btn btn-sm btn-danger">Block IP</button></form>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card overflow-hidden border-top border-danger border-4">
+                <div class="card-header bg-dark text-white py-3">
+                    <h5 class="mb-0">Blacklisted Attackers (Neutralized)</h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover align-middle mb-0 text-center">
+                        <thead>
+                            <tr>
+                                <th>Blocked IP</th>
+                                <th>Origin</th>
+                                <th>Date/Time Blocked</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="blocked : ${blacklist}">
+                                <td class="font-monospace text-warning fw-bold" th:text="${blocked.ipAddress}"></td>
+                                <td th:text="${blocked.location}"></td>
+                                <td th:text="${#temporals.format(blocked.blockedAt, 'yyyy-MM-dd HH:mm:ss')}"></td>
+                                <td>
+                                    <form th:action="@{'/unblock/' + ${blocked.id}}" method="post">
+                                        <button type="submit" class="btn btn-sm btn-outline-info">Unblock</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(blacklist)}"><td colspan="4" class="py-4 text-muted small">No blocked IPs in history.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script th:inline="javascript">
+    setInterval(() => { document.getElementById('liveTime').innerText = new Date().toLocaleTimeString(); }, 1000);
+    const map = L.map('map').setView([15, 20], 2);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+    const geoData = { "192.168.1.45": [-0.0917, 34.7680], "45.33.22.11": [55.7558, 37.6173], "103.22.10.5": [39.9042, 116.4074] };
+    const alerts = /*[[${alerts}]]*/ [];
+    alerts.forEach(alert => {
+        const coords = geoData[alert.sourceIp] || [0, 0];
+        L.circleMarker(coords, { radius: 12, className: 'pulse-marker', color: 'red' }).addTo(map)
+        .bindPopup(`<strong>${alert.status}</strong><br>${alert.location}<br>${alert.sourceIp}`);
+    });
+    const ctx = document.getElementById('threatChart').getContext('2d');
+    new Chart(ctx, { type: 'line', data: { labels: ['M','T','W','T','F','S','S'], datasets: [{ label: 'Threats', data: [5, 12, 8, 15, 10, 20, 15], borderColor: '#0d6efd', fill: true, tension: 0.4 }] }});
+</script>
+</body>
+</html>
