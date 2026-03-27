@@ -8,6 +8,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 @SpringBootApplication
 public class ManagerApplication {
@@ -22,37 +23,39 @@ public class ManagerApplication {
             // Check if database is empty to prevent creating duplicate rows every restart
             if (repository.count() == 0) {
                 
-                // 1. Local Attack from Kisumu
+                LocalDateTime now = LocalDateTime.now();
+
+                // 1. Local Attack from Kisumu - Medium Risk (Graph Point 1)
                 repository.save(new Alert(
-                    "CRITICAL", 
-                    0.92, 
-                    "192.168.1.45", 
-                    "Kisumu, Kenya", 
-                    "AI identified a SQL Injection attempt on the admin portal from a local network in Kisumu.", 
-                    LocalDateTime.now()
+                    "MONITORING", 0.45, 0.45, "192.168.10.5", "Kisumu, KE", 
+                    "Unusual internal login attempt", now.minusMinutes(30), -0.0917, 34.7680
                 ));
 
-                // 2. External Attack from Moscow
+                // 2. External Attack from Moscow - High Risk (Graph Point 2 - Spike)
                 repository.save(new Alert(
-                    "WARNING", 
-                    0.78, 
-                    "45.33.22.11", 
-                    "Moscow, Russia", 
-                    "AI flagged suspicious SSH brute-force patterns originating from a known proxy.", 
-                    LocalDateTime.now().minusHours(1)
+                    "AUTO-BLOCKED", 0.88, 0.88, "95.161.22.4", "Moscow, RU", 
+                    "Brute force SSH attempt detected", now.minusMinutes(20), 55.7558, 37.6173
                 ));
 
-                // 3. External Attack from Beijing
+                // 3. External Attack from Beijing - Critical Risk (Graph Point 3 - Peak)
                 repository.save(new Alert(
-                    "CRITICAL", 
-                    0.95, 
-                    "103.22.10.5", 
-                    "Beijing, China", 
-                    "Advanced Persistent Threat (APT) signature detected targeting internal file servers.", 
-                    LocalDateTime.now().minusMinutes(30)
+                    "AUTO-BLOCKED", 0.95, 0.95, "103.23.100.1", "Beijing, CN", 
+                    "SQL Injection pattern matched", now.minusMinutes(10), 39.9042, 116.4074
                 ));
 
-                System.out.println("--- PHASE 5: MariaDB initialized with Kisumu and International threat data ---");
+                // 4. Recent Scan - Low Risk (Graph Point 4 - Drop)
+                repository.save(new Alert(
+                    "RESOLVED", 0.12, 0.12, "192.168.1.1", "Local Network", 
+                    "Standard system health check", now.minusMinutes(5), -0.6773, 34.7796
+                ));
+
+                // Logging the startup time for the project console
+                String startupTime = now.format(DateTimeFormatter.ofPattern("HH:mm:ss"));
+                System.out.println("==========================================================");
+                System.out.println("SME SECURITY NODE: ONLINE at " + startupTime);
+                System.out.println("GRAPH DATA: Initialized with varied risk scores for visualization.");
+                System.out.println("STATUS: MariaDB initialized with Kisumu & Global data.");
+                System.out.println("==========================================================");
             }
         };
     }

@@ -8,43 +8,45 @@ import java.time.LocalDateTime;
 public class BlockedIp {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id; // Thymeleaf is looking for this!
+    private Long id;
 
-    private String ipAddress;
+    // Renamed from ipAddress to sourceIp to match your Thymeleaf template
+    private String sourceIp; 
+    
     private String location;
     private String reason;
     private LocalDateTime blockedAt;
 
     public BlockedIp() {}
 
-    public BlockedIp(String ipAddress, String location, String reason, LocalDateTime blockedAt) {
-        this.ipAddress = ipAddress;
+    public BlockedIp(String sourceIp, String location, String reason, LocalDateTime blockedAt) {
+        this.sourceIp = sourceIp;
         this.location = location;
         this.reason = reason;
         this.blockedAt = blockedAt;
     }
 
-    // --- CRITICAL: ADD THESE GETTERS ---
-    public Long getId() {
-        return id;
+    @PrePersist
+    protected void onCreate() {
+        if (this.blockedAt == null) {
+            this.blockedAt = LocalDateTime.now();
+        }
     }
 
-    public String getIpAddress() {
-        return ipAddress;
-    }
+    // --- GETTERS AND SETTERS ---
 
-    public String getLocation() {
-        return location;
-    }
-
-    public String getReason() {
-        return reason;
-    }
-
-    public LocalDateTime getBlockedAt() {
-        return blockedAt;
-    }
-
-    // Setters (Optional but recommended)
+    public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public String getSourceIp() { return sourceIp; }
+    public void setSourceIp(String sourceIp) { this.sourceIp = sourceIp; }
+
+    public String getLocation() { return location; }
+    public void setLocation(String location) { this.location = location; }
+
+    public String getReason() { return reason; }
+    public void setReason(String reason) { this.reason = reason; }
+
+    public LocalDateTime getBlockedAt() { return blockedAt; }
+    public void setBlockedAt(LocalDateTime blockedAt) { this.blockedAt = blockedAt; }
 }
